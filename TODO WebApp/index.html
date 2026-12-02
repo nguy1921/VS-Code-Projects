@@ -25,20 +25,8 @@
         <p id="loginError" class="error"></p>
     </div>
 
-    <!-- app view wrapper (initially hidden) -->
+    <!-- App view (initially hidden) -->
     <div id="appView" style="display:none;">
-        <!-- topbar with user email + logout -->
-        <div id="loginView" class="authView">
-            <h1>Login</h1>
-            <form id="loginForm">
-                <input type="email" id="email" placeholder="Email" required>
-                <input type="password" id="password" placeholder="Password" required>
-                <button type="submit">Log in</button>
-            </form>
-            <p id="loginError" class="error"></p>
-        </div>
-
-        <!-- app view wrapper (initially hidden) -->
         <div class="topbar">
             <span id="userEmail"></span>
             <button id="logoutBtn" class="iconBtn" title="Log out">
@@ -53,11 +41,12 @@
             <button id="addFolderBtn">+ Folder</button>
         </div>
 
-    <div class="foldersContainer"></div>
+        <div class="foldersContainer"></div>
     </div>
 
     <script type="module" src="index.js"></script>
 </body>
+</html>
 
 <script src="index.js"></script>
 
