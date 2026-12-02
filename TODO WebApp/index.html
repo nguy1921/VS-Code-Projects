@@ -1,6 +1,38 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+    <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+    import { getDatabase, ref, set, onValue } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
+    import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
+
+    // Firebase Database configuration
+    const firebaseConfig = {
+        apiKey: "AIzaSyDZ2sENO4jDUToNuPMfU7Zk2Sc7ppn8py8",
+        authDomain: "alexntodolist-netlify-app.firebaseapp.com",
+        databaseURL: "https://alexntodolist-netlify-app-default-rtdb.firebaseio.com",
+        projectId: "alexntodolist-netlify-app",
+        storageBucket: "alexntodolist-netlify-app.firebasestorage.app",
+        messagingSenderId: "783527741120",
+        appId: "1:783527741120:web:e2211e9f701e13b524cf25"
+    };
+
+    const app = initializeApp(firebaseConfig);
+
+    window.firebaseDB = getDatabase(app);
+    window.firebaseRef = ref;
+    window.firebaseSet = set;
+    window.firebaseOnValue = onValue;
+
+    window.firebaseAuth = getAuth(app);
+    window.firebaseOnAuthStateChanged = onAuthStateChanged;
+    window.firebaseSignIn = signInWithEmailAndPassword;
+    window.firebaseSignOut = signOut;
+    </script>
+    <script src="index.js" defer></script>
+
+
+
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>My To Do List</title>
@@ -13,38 +45,60 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/7.3.1/css/all.css" integrity="sha512-x9WwyMYBnlXMNQ6kQ/Lyzu1NqIhLQKL5Oq6xByfXuRj7s9CskyCbLv/1IjqzJmXwFXWr0ov6jBV7Qbc0hh9nHg==" crossorigin="anonymous" referrerpolicy="no-referrer">
 </head>
 <body>
-    <h1>TODO's</h1>
-    <form onsubmit="return false">
-        <textarea placeholder="Enter TODO"></textarea>
-        <button id="addBtn" type="submit">Add</button>
-    </form>
-    <br><br>
-    <div class="columns">
-        <!-- Current TODOs Section -->
-        <section>
-            <h4>Current TODO's</h4>
-            <div class="projectContainer">
+    <!-- Login view -->
+    <div id="loginView" class="authView">
+        <h1>Login</h1>
+        <form id="loginForm">
+            <input type="email" id="email" placeholder="Email" required>
+            <input type="password" id="password" placeholder="Password" required>
+            <button type="submit">Log in</button>
+        </form>
+        <p id="loginError" class="error"></p>
+    </div>
 
-                <!-- <div class ="project">
-                    <p>Project #1</p>
-                    <div class="btnContainer">
-                        <button class="iconBtn">
-                            <i class="fa-solid fa-pencil"></i>
-                        </button>
-                        <button class="iconBtn">
-                            <i class="fa-solid fa-trash"></i>
-                        </button>
-                    </div>
-                </div> -->
+    <!-- app view wrapper (initially hidden) -->
+    <div id="appView" style="display:none;">
+        <!-- topbar with user email + logout -->
+        <div class="topbar">
+            <span id="userEmail"></span>
+            <button id="logoutBtn" class="iconBtn" title="Log out">
+                <i class="fa-solid fa-right-from-bracket"></i>
+            </button>
+        </div>
 
-            </div>
-        </section>
+        <h1>TODO's</h1>
+        <form onsubmit="return false">
+            <textarea placeholder="Enter TODO"></textarea>
+            <button id="addBtn" type="submit">Add</button>
+        </form>
+        <br><br>
+        <div class="columns">
+            <!-- Current TODOs Section -->
+            <section>
+                <h4>Current TODO's</h4>
+                <div class="projectContainer">
 
-        <!-- Completed TODOs Section -->
-        <section>
-            <h4>Completed TODO's</h4>
-            <div class="completedContainer"></div>
-        </section>
+                    <!-- <div class ="project">
+                        <p>Project #1</p>
+                        <div class="btnContainer">
+                            <button class="iconBtn">
+                                <i class="fa-solid fa-pencil"></i>
+                            </button>
+                            <button class="iconBtn">
+                                <i class="fa-solid fa-trash"></i>
+                            </button>
+                        </div>
+                    </div> -->
+
+                </div>
+            </section>
+
+            <!-- Completed TODOs Section -->
+            <section>
+                <h4>Completed TODO's</h4>
+                <div class="completedContainer"></div>
+            </section>
+        </div>
     </div>
 </body>
 <script src="index.js"></script>

@@ -5,17 +5,114 @@ const addBtn = document.getElementById('addBtn')
 const projectContainer = document.querySelector('.projectContainer')
 const completedContainer = document.querySelector('.completedContainer')
 
+// --- Firebase setup ---
+const db = window.firebaseDB;
+const ref = window.firebaseRef;
+const set = window.firebaseSet;
+const onValue = window.firebaseOnValue;
+
 let todoList = []
 let completedList = []
+let isSyncing = false // flag to prevent infinite loops when syncing with Firebase
 
-function init() {
-    if (!localStorage.getItem('todos')) { return }
-    const data = JSON.parse(localStorage.getItem('todos'))
-    todoList = data.todoList || []
-    completedList = data.completedList || []
-    updateUI()
+let dbRef = null;        // will hold users/<uid> ref once logged in
+let currentUser = null;  // the logged-in Firebase user
+
+
+// --- Auth DOM ---
+const loginView   = document.getElementById('loginView');
+const appView     = document.getElementById('appView');
+const loginForm   = document.getElementById('loginForm');
+const emailInput  = document.getElementById('email');
+const passInput   = document.getElementById('password');
+const loginError  = document.getElementById('loginError');
+const userEmail   = document.getElementById('userEmail');
+const logoutBtn   = document.getElementById('logoutBtn');
+
+const auth = window.firebaseAuth;
+const onAuthStateChanged = window.firebaseOnAuthStateChanged;
+const signInWithEmailAndPassword = window.firebaseSignIn;
+const signOut = window.firebaseSignOut;
+
+// Login submit
+loginForm.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  loginError.textContent = '';
+  try {
+    await signInWithEmailAndPassword(auth, emailInput.value, passInput.value);
+  } catch (err) {
+    loginError.textContent = err.message;
+  }
+});
+
+// Logout
+logoutBtn.addEventListener('click', () => signOut(auth));
+
+// React to auth state
+onAuthStateChanged(auth, (user) => {
+  if (user) {
+    currentUser = user;
+    userEmail.textContent = user.email;
+    loginView.style.display = 'none';
+    appView.style.display = 'block';
+    startSync(user.uid);       // from the previous step
+  } else {
+    currentUser = null;
+    dbRef = null;
+    todoList = [];
+    completedList = [];
+    loginView.style.display = 'block';
+    appView.style.display = 'none';
+    loginForm.reset();
+  }
+});
+
+
+// Called once we know who the user is
+function startSync(uid) {
+  dbRef = ref(db, 'users/' + uid);   // <-- the path from the snippet
+
+  onValue(dbRef, (snapshot) => {
+    isSyncing = true;
+    const data = snapshot.val();
+    if (data) {
+      todoList = data.todoList || [];
+      completedList = data.completedList || [];
+    } else {
+      todoList = [];
+      completedList = [];
+    }
+    updateUI();
+    isSyncing = false;
+  });
 }
-init()
+
+// Load data and listen for real-time changes from other browsers
+function init() {
+  window.firebaseOnValue(dbRef, (snapshot) => {
+    isSyncing = true; // set flag to true to indicate syncing is in progress
+    const data = snapshot.val();
+    if (data) {
+      todoList = data.todoList || [];
+      completedList = data.completedList || [];
+    } else {
+      todoList = [];
+      completedList = [];
+    }
+    updateUI(); // re-render whenever the cloud data changes
+    isSyncing = false; // reset flag after syncing is done
+  });
+}
+init();
+
+// Save to the current user's path
+function saveToCloud() {
+  if (!dbRef) return;               // not logged in yet, nothing to save
+  set(dbRef, {
+    todoList: todoList,
+    completedList: completedList
+  });
+}
 
 function addProject() {
     const todo = textarea.value
@@ -101,27 +198,29 @@ function updateUI() {
 
     let completedInnerHTML = ''
 
-// Render newest completed first (stack behavior)
-for (let i = completedList.length - 1; i >= 0; i--) {
-    completedInnerHTML += `
-    <div class ="project completed">
-        <p>${completedList[i]}</p>
-        <div class="btnContainer">
-            <button class="iconBtn" onclick="readdCompleted(${i})" title="Re-add to TODO's">
-                <i class="fa-solid fa-rotate-left"></i>
-            </button>
-            <button class="iconBtn" onclick="deleteCompleted(${i})">
-                <i class="fa-solid fa-trash"></i>
-            </button>
+    // Render newest completed first (stack behavior)
+    for (let i = completedList.length - 1; i >= 0; i--) {
+        completedInnerHTML += `
+        <div class ="project completed">
+            <p>${completedList[i]}</p>
+            <div class="btnContainer">
+                <button class="iconBtn" onclick="readdCompleted(${i})" title="Re-add to TODO's">
+                    <i class="fa-solid fa-rotate-left"></i>
+                </button>
+                <button class="iconBtn" onclick="deleteCompleted(${i})">
+                    <i class="fa-solid fa-trash"></i>
+                </button>
+            </div>
         </div>
-    </div>
-    `
-}
+        `
+    }
 
     completedContainer.innerHTML = completedInnerHTML
 
-    // save data to local storage
-    localStorage.setItem('todos', JSON.stringify({ todoList, completedList }))
+    // Save to Firebase instead of localStorage
+    if (!isSyncing) { // only save if not currently syncing
+        saveToCloud();
+    }
 }
 
 addBtn.addEventListener('click', addProject)
