@@ -86,6 +86,7 @@ function saveToCloud() {
 
 // --- Folder actions ---
 function addFolder() {
+    if (!dbRef) return;   // not logged in
     const name = newFolderName.value.trim();
     if (!name) return;
     folders.push({ name, collapsed: false, items: [], completed: [] });
@@ -94,6 +95,7 @@ function addFolder() {
 }
 
 function deleteFolder(folderIndex) {
+    if (!dbRef) return;   // not logged in
     if (!confirm(`Delete folder "${folders[folderIndex].name}"?`)) return;
     folders.splice(folderIndex, 1);
     editing = null;

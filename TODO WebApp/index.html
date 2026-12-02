@@ -26,21 +26,35 @@
     </div>
 
     <!-- app view wrapper (initially hidden) -->
-    <div class="topbar">
-        <span id="userEmail"></span>
-        <button id="logoutBtn" class="iconBtn" title="Log out">
-            <i class="fa-solid fa-right-from-bracket"></i>
-        </button>
-    </div>
+    <div id="appView" style="display:none;">
+        <!-- topbar with user email + logout -->
+        <div id="loginView" class="authView">
+            <h1>Login</h1>
+            <form id="loginForm">
+                <input type="email" id="email" placeholder="Email" required>
+                <input type="password" id="password" placeholder="Password" required>
+                <button type="submit">Log in</button>
+            </form>
+            <p id="loginError" class="error"></p>
+        </div>
 
-    <h1>Checklist</h1>
+        <!-- app view wrapper (initially hidden) -->
+        <div class="topbar">
+            <span id="userEmail"></span>
+            <button id="logoutBtn" class="iconBtn" title="Log out">
+                <i class="fa-solid fa-right-from-bracket"></i>
+            </button>
+        </div>
 
-    <div class="folderControls">
-        <input type="text" id="newFolderName" placeholder="New folder name" />
-        <button id="addFolderBtn">+ Folder</button>
-    </div>
+        <h1>Checklists</h1>
+
+        <div class="folderControls">
+            <input type="text" id="newFolderName" placeholder="New folder name" />
+            <button id="addFolderBtn">+ Folder</button>
+        </div>
 
     <div class="foldersContainer"></div>
+    </div>
 
     <script type="module" src="index.js"></script>
 </body>
