@@ -39,7 +39,8 @@ loginForm.addEventListener('submit', async (e) => {
   e.preventDefault();
   loginError.textContent = '';
   try {
-    await signInWithEmailAndPassword(auth, emailInput.value, passInput.value);
+    // Make sure window.firebaseSignIn is indeed the imported signInWithEmailAndPassword
+    await window.firebaseSignIn(auth, emailInput.value, passInput.value);
   } catch (err) {
     loginError.textContent = err.message;
   }
