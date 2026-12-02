@@ -410,3 +410,16 @@ form textarea:focus {
     letter-spacing: 1px;
     margin-top: 6px;
 }
+
+/* Space between the folder controls and the folders list */
+.folderControls {
+    margin-bottom: 24px;
+}
+
+/* Separator between active items and completed items inside a folder */
+.folderBody h5 {
+    margin-top: 16px;
+    padding-top: 14px;
+    border-top: 1px solid var(--border);
+    margin-bottom: 6px;
+}
