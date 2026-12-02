@@ -26,38 +26,21 @@
     </div>
 
     <!-- app view wrapper (initially hidden) -->
-    <div id="appView" style="display:none;">
-        <!-- topbar with user email + logout -->
-        <div class="topbar">
-            <span id="userEmail"></span>
-            <button id="logoutBtn" class="iconBtn" title="Log out">
-                <i class="fa-solid fa-right-from-bracket"></i>
-            </button>
-        </div>
-
-        <h1>Checklist</h1>
-        <form onsubmit="return false">
-            <textarea placeholder="Enter Item"></textarea>
-            <button id="addBtn" type="submit">Add</button>
-        </form>
-
-        <br><br>
-
-        <div class="columns">
-            <!-- Current Items Section -->
-            <section>
-                <h4>Items</h4>
-                <div class="checklistContainer">
-                </div>
-            </section>
-
-            <!-- Completed Section -->
-            <section>
-                <h4>Completed Items</h4>
-                <div class="completedContainer"></div>
-            </section>
-        </div>
+    <div class="topbar">
+        <span id="userEmail"></span>
+        <button id="logoutBtn" class="iconBtn" title="Log out">
+            <i class="fa-solid fa-right-from-bracket"></i>
+        </button>
     </div>
+
+    <h1>Checklist</h1>
+
+    <div class="folderControls">
+        <input type="text" id="newFolderName" placeholder="New folder name" />
+        <button id="addFolderBtn">+ Folder</button>
+    </div>
+
+    <div class="foldersContainer"></div>
 
     <script type="module" src="index.js"></script>
 </body>

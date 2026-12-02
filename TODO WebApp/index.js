@@ -18,11 +18,10 @@ const app = initializeApp(firebaseConfig);
 const db = getDatabase(app);
 const auth = getAuth(app);
 
-// --- DOM Elements (references to HTML elements)---
-const textarea = document.querySelector('textarea');
-const addBtn = document.getElementById('addBtn');
-const checklistContainer = document.querySelector('.checklistContainer');
-const completedContainer = document.querySelector('.completedContainer');
+// --- DOM ---
+const foldersContainer = document.querySelector('.foldersContainer');
+const newFolderName = document.getElementById('newFolderName');
+const addFolderBtn = document.getElementById('addFolderBtn');
 
 const loginView   = document.getElementById('loginView');
 const appView     = document.getElementById('appView');
@@ -33,14 +32,13 @@ const loginError  = document.getElementById('loginError');
 const userEmail   = document.getElementById('userEmail');
 const logoutBtn   = document.getElementById('logoutBtn');
 
-// --- State Variables---
-let checklistList = [];
-let completedList = [];
-let isSyncing = false;   // flag to prevent infinite loops when syncing with Firebase
-let dbRef = null;        // will hold users/<uid> ref once logged in
-let editingIndex = null; // index of the todo currently being edited, or null
+// --- State ---
+let folders = [];        // [{ name, collapsed, items: [], completed: [] }]
+let isSyncing = false;
+let dbRef = null;
+let editing = null;      // { folderIndex, itemIndex } or null
 
-// --- Authentication wiring ---
+// --- Auth ---
 loginForm.addEventListener('submit', async (e) => {
     e.preventDefault();
     loginError.textContent = '';
@@ -50,7 +48,8 @@ loginForm.addEventListener('submit', async (e) => {
         loginError.textContent = err.message;
     }
 });
-logoutBtn.addEventListener('click', () => signOut(auth));   // sign out the current user
+
+logoutBtn.addEventListener('click', () => signOut(auth));
 
 onAuthStateChanged(auth, (user) => {
     if (user) {
@@ -60,190 +59,275 @@ onAuthStateChanged(auth, (user) => {
         startSync(user.uid);
     } else {
         dbRef = null;
-        checklistList = [];
-        completedList = [];
+        folders = [];
+        editing = null;
         loginView.style.display = 'block';
         appView.style.display = 'none';
         loginForm.reset();
     }
 });
 
-// --- Synchronization of data with Firebase ---
+// --- Sync ---
 function startSync(uid) {
     dbRef = ref(db, 'users/' + uid);
-
     onValue(dbRef, (snapshot) => {
         isSyncing = true;
         const data = snapshot.val();
-        if (data) {
-            checklistList = data.checklistList || [];
-            completedList = data.completedList || [];
-        } else {
-            checklistList = [];
-            completedList = [];
-        }
+        folders = (data && data.folders) ? data.folders : [];
         updateUI();
         isSyncing = false;
     });
 }
 
 function saveToCloud() {
-    if (!dbRef) return; // not logged in yet, nothing to save
-    set(dbRef, {
-        checklistList: checklistList,
-        completedList: completedList
-    });
+    if (!dbRef) return;
+    set(dbRef, { folders });
 }
 
-// --- Checklist actions ---
-function addChecklistItem() {
-    const item = textarea.value.trim();
+// --- Folder actions ---
+function addFolder() {
+    const name = newFolderName.value.trim();
+    if (!name) return;
+    folders.push({ name, collapsed: false, items: [], completed: [] });
+    newFolderName.value = '';
+    updateUI();
+}
 
-    if (!item) {
-        // Empty submission while editing = cancel edit
-        if (editingIndex !== null) {
-            editingIndex = null;
-            textarea.value = '';
+function deleteFolder(folderIndex) {
+    if (!confirm(`Delete folder "${folders[folderIndex].name}"?`)) return;
+    folders.splice(folderIndex, 1);
+    editing = null;
+    updateUI();
+}
+
+function toggleFolder(folderIndex) {
+    folders[folderIndex].collapsed = !folders[folderIndex].collapsed;
+    updateUI();
+}
+
+function renameFolder(folderIndex) {
+    const current = folders[folderIndex].name;
+    const name = prompt('Folder name:', current);
+    if (name === null) return;
+    const trimmed = name.trim();
+    if (!trimmed) return;
+    folders[folderIndex].name = trimmed;
+    updateUI();
+}
+
+// --- Item actions (all take folderIndex) ---
+function addItem(folderIndex, textareaEl) {
+    const text = textareaEl.value.trim();
+    const folder = folders[folderIndex];
+
+    if (editing && editing.folderIndex === folderIndex) {
+        // Save edit
+        if (!text) {
+            // cancel edit
+            editing = null;
+            textareaEl.value = '';
             updateUI();
+            return;
         }
-        return;
-    }
-
-    if (editingIndex !== null) {
-        // Save the edit in place
-        checklistList[editingIndex] = item;
-        editingIndex = null;
-        textarea.value = '';
+        folder.items[editing.itemIndex] = text;
+        editing = null;
+        textareaEl.value = '';
         updateUI();
         return;
     }
 
-    console.log('Added checklist item: ', item);
-    checklistList.push(item);
-    textarea.value = '';
+    if (!text) return;
+    folder.items.push(text);
+    textareaEl.value = '';
     updateUI();
 }
 
-function editChecklistItem(index) {
-    editingIndex = index;
-    textarea.value = checklistList[index];
-    textarea.focus();
-    updateUI(); // so we can visually highlight the row being edited
-}
-
-function deleteChecklistItem(index) {
-    checklistList = checklistList.filter((element, elementIndex) => index !== elementIndex);
-    editingIndex = null;
-    textarea.value = '';
+function editItem(folderIndex, itemIndex) {
+    editing = { folderIndex, itemIndex };
     updateUI();
-}
-
-// Move the checklist item up or down in the list
-function moveUp(index) {
-    if (index === 0) return; // already at top
-    [checklistList[index - 1], checklistList[index]] = [checklistList[index], checklistList[index - 1]];
-    updateUI();
-}
-function moveDown(index) {
-    if (index === checklistList.length - 1) return; // already at bottom
-    [checklistList[index + 1], checklistList[index]] = [checklistList[index], checklistList[index + 1]];
-    updateUI();
-}
-
-// Move the checklist item from the active list to the completed list
-function completeChecklistItem(index) {
-    const completedItem = checklistList[index];
-    completedList.push(completedItem);
-    checklistList = checklistList.filter((element, elementIndex) => index !== elementIndex);
-    editingIndex = null;
-    textarea.value = '';
-    updateUI();
-}
-
-// Permanently remove a completed checklist item (delete from completed column)
-function deleteCompleted(index) {
-    completedList = completedList.filter((element, elementIndex) => {
-        if (index === elementIndex) { return false; }
-        return true;
+    // focus the folder's textarea and prefill after render
+    requestAnimationFrame(() => {
+        const ta = document.querySelector(`.folderAddForm textarea[data-folder="${folderIndex}"]`);
+        if (ta) {
+            ta.value = folders[folderIndex].items[itemIndex];
+            ta.focus();
+        }
     });
+}
+
+function deleteItem(folderIndex, itemIndex) {
+    folders[folderIndex].items.splice(itemIndex, 1);
+    editing = null;
     updateUI();
 }
 
-function readdCompleted(index) {
-    const item = completedList[index];
-    checklistList.push(item);
-    completedList = completedList.filter((element, elementIndex) => index !== elementIndex);
+function completeItem(folderIndex, itemIndex) {
+    const folder = folders[folderIndex];
+    const item = folder.items[itemIndex];
+    folder.completed.push(item);
+    folder.items.splice(itemIndex, 1);
+    editing = null;
     updateUI();
 }
 
-// --- Render UI ---
+function moveUp(folderIndex, itemIndex) {
+    if (itemIndex === 0) return;
+    const arr = folders[folderIndex].items;
+    [arr[itemIndex - 1], arr[itemIndex]] = [arr[itemIndex], arr[itemIndex - 1]];
+    updateUI();
+}
+
+function moveDown(folderIndex, itemIndex) {
+    const arr = folders[folderIndex].items;
+    if (itemIndex === arr.length - 1) return;
+    [arr[itemIndex + 1], arr[itemIndex]] = [arr[itemIndex], arr[itemIndex + 1]];
+    updateUI();
+}
+
+function deleteCompleted(folderIndex, completedIndex) {
+    folders[folderIndex].completed.splice(completedIndex, 1);
+    updateUI();
+}
+
+function readdCompleted(folderIndex, completedIndex) {
+    const folder = folders[folderIndex];
+    const item = folder.completed[completedIndex];
+    folder.items.push(item);
+    folder.completed.splice(completedIndex, 1);
+    updateUI();
+}
+
+// --- Render ---
 function updateUI() {
-    let newInnerHTML = '';
+    let html = '';
 
-    addBtn.textContent = editingIndex !== null ? 'Save' : 'Add';
+    if (folders.length === 0) {
+        html = `<p style="text-align:center; color:var(--text-dim); padding:20px;">
+            No folders yet. Create one above to get started.
+        </p>`;
+        foldersContainer.innerHTML = html;
+        if (!isSyncing) saveToCloud();
+        return;
+    }
 
-    checklistList.forEach((item, index) => {
-        const editingClass = index === editingIndex ? ' editing' : '';
-        newInnerHTML += `
-        <div class="project${editingClass}">
-            <p>${item}</p>
-            <div class="btnContainer">
-            <button class="iconBtn" onclick="moveUp(${index})" title="Move up">
-                <i class="fa-solid fa-arrow-up"></i>
-            </button>
-            <button class="iconBtn" onclick="moveDown(${index})" title="Move down">
-                <i class="fa-solid fa-arrow-down"></i>
-            </button>
-                <button class="iconBtn" onclick="editChecklistItem(${index})" title="Edit Item">
-                    <i class="fa-solid fa-pencil"></i>
+    folders.forEach((folder, fIdx) => {
+        const count = folder.items.length + folder.completed.length;
+        const chevron = folder.collapsed ? 'fa-chevron-right' : 'fa-chevron-down';
+        const isEditingThisFolder = editing && editing.folderIndex === fIdx;
+        const addLabel = isEditingThisFolder ? 'Save' : 'Add';
+
+        html += `
+        <div class="folder">
+            <div class="folderHeader" onclick="toggleFolder(${fIdx})">
+                <i class="fa-solid ${chevron}"></i>
+                <span class="folderTitle">${escapeHtml(folder.name)}</span>
+                <span class="folderCount">${count}</span>
+                <button class="iconBtn" onclick="event.stopPropagation(); renameFolder(${fIdx})" title="Rename folder">
+                    <i class="fa-solid fa-pen"></i>
                 </button>
-                <button class="iconBtn" onclick="deleteChecklistItem(${index})">
+                <button class="iconBtn" onclick="event.stopPropagation(); deleteFolder(${fIdx})" title="Delete folder">
                     <i class="fa-solid fa-trash"></i>
                 </button>
-                <button class="completeBtn" onclick="completeChecklistItem(${index})" title="Mark as Completed">
-                    <i class="fa-solid fa-check"></i>
-                </button>
             </div>
-        </div>
-    `;
+        `;
+
+        if (!folder.collapsed) {
+            html += `<div class="folderBody">`;
+
+            // Add form
+            html += `
+            <div class="folderAddForm">
+                <textarea data-folder="${fIdx}" placeholder="Add an item to ${escapeHtml(folder.name)}" onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();addItem(${fIdx}, this);}"></textarea>
+                <button onclick="addItem(${fIdx}, this.previousElementSibling)">${addLabel}</button>
+            </div>
+            `;
+
+            // Active items
+            if (folder.items.length === 0) {
+                html += `<p style="color:var(--text-dim); font-size:0.85rem;">No items yet.</p>`;
+            } else {
+                folder.items.forEach((item, iIdx) => {
+                    const editingClass = isEditingThisFolder && editing.itemIndex === iIdx ? ' editing' : '';
+                    html += `
+                    <div class="project${editingClass}">
+                        <p>${escapeHtml(item)}</p>
+                        <div class="btnContainer">
+                            <button class="iconBtn" onclick="moveUp(${fIdx}, ${iIdx})" title="Move up">
+                                <i class="fa-solid fa-arrow-up"></i>
+                            </button>
+                            <button class="iconBtn" onclick="moveDown(${fIdx}, ${iIdx})" title="Move down">
+                                <i class="fa-solid fa-arrow-down"></i>
+                            </button>
+                            <button class="iconBtn" onclick="editItem(${fIdx}, ${iIdx})" title="Edit">
+                                <i class="fa-solid fa-pencil"></i>
+                            </button>
+                            <button class="iconBtn" onclick="deleteItem(${fIdx}, ${iIdx})" title="Delete">
+                                <i class="fa-solid fa-trash"></i>
+                            </button>
+                            <button class="completeBtn" onclick="completeItem(${fIdx}, ${iIdx})" title="Complete">
+                                <i class="fa-solid fa-check"></i>
+                            </button>
+                        </div>
+                    </div>
+                    `;
+                });
+            }
+
+            // Completed items
+            if (folder.completed.length > 0) {
+                html += `<h5>Completed</h5>`;
+                for (let i = folder.completed.length - 1; i >= 0; i--) {
+                    html += `
+                    <div class="project completed">
+                        <p>${escapeHtml(folder.completed[i])}</p>
+                        <div class="btnContainer">
+                            <button class="iconBtn" onclick="readdCompleted(${fIdx}, ${i})" title="Re-add">
+                                <i class="fa-solid fa-rotate-left"></i>
+                            </button>
+                            <button class="iconBtn" onclick="deleteCompleted(${fIdx}, ${i})" title="Delete">
+                                <i class="fa-solid fa-trash"></i>
+                            </button>
+                        </div>
+                    </div>
+                    `;
+                }
+            }
+
+            html += `</div>`; // folderBody
+        }
+
+        html += `</div>`; // folder
+    });
+
+    foldersContainer.innerHTML = html;
+
+    if (!isSyncing) saveToCloud();
+}
+
+// Escape user input to prevent HTML injection
+function escapeHtml(str) {
+    return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+}
+
+// --- Wiring ---
+addFolderBtn.addEventListener('click', addFolder);
+newFolderName.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') { e.preventDefault(); addFolder(); }
 });
 
-    checklistContainer.innerHTML = newInnerHTML;
-
-    let completedInnerHTML = '';
-
-    // Render newest completed first (stack behavior)
-    for (let i = completedList.length - 1; i >= 0; i--) {
-        completedInnerHTML += `
-        <div class ="project completed">
-            <p>${completedList[i]}</p>
-            <div class="btnContainer">
-                <button class="iconBtn" onclick="readdCompleted(${i})" title="Re-add to Items">
-                    <i class="fa-solid fa-rotate-left"></i>
-                </button>
-                <button class="iconBtn" onclick="deleteCompleted(${i})">
-                    <i class="fa-solid fa-trash"></i>
-                </button>
-            </div>
-        </div>
-        `;
-    }
-
-    completedContainer.innerHTML = completedInnerHTML;
-
-    if (!isSyncing) {
-        saveToCloud();
-    }
-}
-
-
-addBtn.addEventListener('click', addChecklistItem);
-
-// Globally expose functions used by inline onclick handlers
-window.editChecklistItem = editChecklistItem;
-window.deleteChecklistItem = deleteChecklistItem;
-window.completeChecklistItem = completeChecklistItem;
-window.deleteCompleted = deleteCompleted;
-window.readdCompleted = readdCompleted;
+// Global exposure for inline handlers
+window.addItem = addItem;
+window.editItem = editItem;
+window.deleteItem = deleteItem;
+window.completeItem = completeItem;
 window.moveUp = moveUp;
 window.moveDown = moveDown;
+window.deleteCompleted = deleteCompleted;
+window.readdCompleted = readdCompleted;
+window.toggleFolder = toggleFolder;
+window.renameFolder = renameFolder;
+window.deleteFolder = deleteFolder;
