@@ -18,10 +18,10 @@ const app = initializeApp(firebaseConfig);
 const db = getDatabase(app);
 const auth = getAuth(app);
 
-// --- DOM ---
+// --- DOM Elements (references to HTML elements)---
 const textarea = document.querySelector('textarea');
 const addBtn = document.getElementById('addBtn');
-const projectContainer = document.querySelector('.projectContainer');
+const checklistContainer = document.querySelector('.checklistContainer');
 const completedContainer = document.querySelector('.completedContainer');
 
 const loginView   = document.getElementById('loginView');
@@ -33,15 +33,14 @@ const loginError  = document.getElementById('loginError');
 const userEmail   = document.getElementById('userEmail');
 const logoutBtn   = document.getElementById('logoutBtn');
 
-// --- State ---
-let todoList = [];
+// --- State Variables---
+let checklistList = [];
 let completedList = [];
 let isSyncing = false;   // flag to prevent infinite loops when syncing with Firebase
 let dbRef = null;        // will hold users/<uid> ref once logged in
-let currentUser = null;  // the logged-in Firebase user
 let editingIndex = null; // index of the todo currently being edited, or null
 
-// --- Auth wiring ---
+// --- Authentication wiring ---
 loginForm.addEventListener('submit', async (e) => {
     e.preventDefault();
     loginError.textContent = '';
@@ -51,20 +50,17 @@ loginForm.addEventListener('submit', async (e) => {
         loginError.textContent = err.message;
     }
 });
-
-logoutBtn.addEventListener('click', () => signOut(auth));
+logoutBtn.addEventListener('click', () => signOut(auth));   // sign out the current user
 
 onAuthStateChanged(auth, (user) => {
     if (user) {
-        currentUser = user;
         userEmail.textContent = user.email;
         loginView.style.display = 'none';
         appView.style.display = 'block';
         startSync(user.uid);
     } else {
-        currentUser = null;
         dbRef = null;
-        todoList = [];
+        checklistList = [];
         completedList = [];
         loginView.style.display = 'block';
         appView.style.display = 'none';
@@ -72,7 +68,7 @@ onAuthStateChanged(auth, (user) => {
     }
 });
 
-// --- Sync ---
+// --- Synchronization of data with Firebase ---
 function startSync(uid) {
     dbRef = ref(db, 'users/' + uid);
 
@@ -80,10 +76,10 @@ function startSync(uid) {
         isSyncing = true;
         const data = snapshot.val();
         if (data) {
-            todoList = data.todoList || [];
+            checklistList = data.checklistList || [];
             completedList = data.completedList || [];
         } else {
-            todoList = [];
+            checklistList = [];
             completedList = [];
         }
         updateUI();
@@ -94,16 +90,16 @@ function startSync(uid) {
 function saveToCloud() {
     if (!dbRef) return; // not logged in yet, nothing to save
     set(dbRef, {
-        todoList: todoList,
+        checklistList: checklistList,
         completedList: completedList
     });
 }
 
-// --- Todo actions ---
-function addProject() {
-    const todo = textarea.value.trim();
+// --- Checklist actions ---
+function addChecklistItem() {
+    const item = textarea.value.trim();
 
-    if (!todo) {
+    if (!item) {
         // Empty submission while editing = cancel edit
         if (editingIndex !== null) {
             editingIndex = null;
@@ -115,44 +111,56 @@ function addProject() {
 
     if (editingIndex !== null) {
         // Save the edit in place
-        todoList[editingIndex] = todo;
+        checklistList[editingIndex] = item;
         editingIndex = null;
         textarea.value = '';
         updateUI();
         return;
     }
 
-    console.log('Added todo: ', todo);
-    todoList.push(todo);
+    console.log('Added checklist item: ', item);
+    checklistList.push(item);
     textarea.value = '';
     updateUI();
 }
 
-function editProject(index) {
+function editChecklistItem(index) {
     editingIndex = index;
-    textarea.value = todoList[index];
+    textarea.value = checklistList[index];
     textarea.focus();
     updateUI(); // so we can visually highlight the row being edited
 }
 
-function deleteProject(index) {
-    todoList = todoList.filter((element, elementIndex) => index !== elementIndex);
+function deleteChecklistItem(index) {
+    checklistList = checklistList.filter((element, elementIndex) => index !== elementIndex);
     editingIndex = null;
     textarea.value = '';
     updateUI();
 }
 
-// Move the todo from the active list to the completed list
-function completeProject(index) {
-    const completedTodo = todoList[index];
-    completedList.push(completedTodo);
-    todoList = todoList.filter((element, elementIndex) => index !== elementIndex);
+// Move the checklist item up or down in the list
+function moveUp(index) {
+    if (index === 0) return; // already at top
+    [checklistList[index - 1], checklistList[index]] = [checklistList[index], checklistList[index - 1]];
+    updateUI();
+}
+function moveDown(index) {
+    if (index === checklistList.length - 1) return; // already at bottom
+    [checklistList[index + 1], checklistList[index]] = [checklistList[index], checklistList[index + 1]];
+    updateUI();
+}
+
+// Move the checklist item from the active list to the completed list
+function completeChecklistItem(index) {
+    const completedItem = checklistList[index];
+    completedList.push(completedItem);
+    checklistList = checklistList.filter((element, elementIndex) => index !== elementIndex);
     editingIndex = null;
     textarea.value = '';
     updateUI();
 }
 
-// Permanently remove a completed todo (delete from completed column)
+// Permanently remove a completed checklist item (delete from completed column)
 function deleteCompleted(index) {
     completedList = completedList.filter((element, elementIndex) => {
         if (index === elementIndex) { return false; }
@@ -162,8 +170,8 @@ function deleteCompleted(index) {
 }
 
 function readdCompleted(index) {
-    const todo = completedList[index];
-    todoList.push(todo);
+    const item = completedList[index];
+    checklistList.push(item);
     completedList = completedList.filter((element, elementIndex) => index !== elementIndex);
     updateUI();
 }
@@ -174,19 +182,25 @@ function updateUI() {
 
     addBtn.textContent = editingIndex !== null ? 'Save' : 'Add';
 
-    todoList.forEach((todoElement, todoIndex) => {
-        const editingClass = todoIndex === editingIndex ? ' editing' : '';
+    checklistList.forEach((item, index) => {
+        const editingClass = index === editingIndex ? ' editing' : '';
         newInnerHTML += `
         <div class="project${editingClass}">
-            <p>${todoElement}</p>
+            <p>${item}</p>
             <div class="btnContainer">
-                <button class="iconBtn" onclick="editProject(${todoIndex})">
+            <button class="iconBtn" onclick="moveUp(${index})" title="Move up">
+                <i class="fa-solid fa-arrow-up"></i>
+            </button>
+            <button class="iconBtn" onclick="moveDown(${index})" title="Move down">
+                <i class="fa-solid fa-arrow-down"></i>
+            </button>
+                <button class="iconBtn" onclick="editChecklistItem(${index})" title="Edit Item">
                     <i class="fa-solid fa-pencil"></i>
                 </button>
-                <button class="iconBtn" onclick="deleteProject(${todoIndex})">
+                <button class="iconBtn" onclick="deleteChecklistItem(${index})">
                     <i class="fa-solid fa-trash"></i>
                 </button>
-                <button class="completeBtn" onclick="completeProject(${todoIndex})">
+                <button class="completeBtn" onclick="completeChecklistItem(${index})" title="Mark as Completed">
                     <i class="fa-solid fa-check"></i>
                 </button>
             </div>
@@ -194,7 +208,7 @@ function updateUI() {
     `;
 });
 
-    projectContainer.innerHTML = newInnerHTML;
+    checklistContainer.innerHTML = newInnerHTML;
 
     let completedInnerHTML = '';
 
@@ -204,7 +218,7 @@ function updateUI() {
         <div class ="project completed">
             <p>${completedList[i]}</p>
             <div class="btnContainer">
-                <button class="iconBtn" onclick="readdCompleted(${i})" title="Re-add to TODO's">
+                <button class="iconBtn" onclick="readdCompleted(${i})" title="Re-add to Items">
                     <i class="fa-solid fa-rotate-left"></i>
                 </button>
                 <button class="iconBtn" onclick="deleteCompleted(${i})">
@@ -223,11 +237,13 @@ function updateUI() {
 }
 
 
-addBtn.addEventListener('click', addProject);
+addBtn.addEventListener('click', addChecklistItem);
 
 // Globally expose functions used by inline onclick handlers
-window.editProject = editProject;
-window.deleteProject = deleteProject;
-window.completeProject = completeProject;
+window.editChecklistItem = editChecklistItem;
+window.deleteChecklistItem = deleteChecklistItem;
+window.completeChecklistItem = completeChecklistItem;
 window.deleteCompleted = deleteCompleted;
 window.readdCompleted = readdCompleted;
+window.moveUp = moveUp;
+window.moveDown = moveDown;

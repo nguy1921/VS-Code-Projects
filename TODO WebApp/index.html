@@ -1,48 +1,18 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
-    <!--
-    <script type="module">
-    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
-    import { getDatabase, ref, set, onValue } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
-    import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
-
-    // Firebase Database configuration
-    const firebaseConfig = {
-        apiKey: "AIzaSyDZ2sENO4jDUToNuPMfU7Zk2Sc7ppn8py8",
-        authDomain: "alexntodolist-netlify-app.firebaseapp.com",
-        databaseURL: "https://alexntodolist-netlify-app-default-rtdb.firebaseio.com",
-        projectId: "alexntodolist-netlify-app",
-        storageBucket: "alexntodolist-netlify-app.firebasestorage.app",
-        messagingSenderId: "783527741120",
-        appId: "1:783527741120:web:e2211e9f701e13b524cf25"
-    };
-
-    const app = initializeApp(firebaseConfig);
-
-    window.firebaseDB = getDatabase(app);
-    window.firebaseRef = ref;
-    window.firebaseSet = set;
-    window.firebaseOnValue = onValue;
-
-    window.firebaseAuth = getAuth(app);
-    window.firebaseOnAuthStateChanged = onAuthStateChanged;
-    window.firebaseSignIn = signInWithEmailAndPassword;
-    window.firebaseSignOut = signOut;
-    </script>
-    -->
-
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>My To Do List</title>
-    <link rel="stylesheet" href="styles.css">
+    <title>My Checklist</title>
 
+    <link rel="stylesheet" href="styles.css">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:ital,wght@0,100..800;1,100..800&display=swap" rel="stylesheet">
-
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/7.3.1/css/all.css" integrity="sha512-x9WwyMYBnlXMNQ6kQ/Lyzu1NqIhLQKL5Oq6xByfXuRj7s9CskyCbLv/1IjqzJmXwFXWr0ov6jBV7Qbc0hh9nHg==" crossorigin="anonymous" referrerpolicy="no-referrer">
 </head>
+
 <body>
     <!-- Login view -->
     <div id="loginView" class="authView">
@@ -65,36 +35,25 @@
             </button>
         </div>
 
-        <h1>TODO's</h1>
+        <h1>Checklist</h1>
         <form onsubmit="return false">
-            <textarea placeholder="Enter TODO"></textarea>
+            <textarea placeholder="Enter Item"></textarea>
             <button id="addBtn" type="submit">Add</button>
         </form>
-        <br><br>
-        <div class="columns">
-            <!-- Current TODOs Section -->
-            <section>
-                <h4>Current TODO's</h4>
-                <div class="projectContainer">
-                    
-                    <!-- <div class ="project">
-                        <p>Project #1</p>
-                        <div class="btnContainer">
-                            <button class="iconBtn">
-                                <i class="fa-solid fa-pencil"></i>
-                            </button>
-                            <button class="iconBtn">
-                                <i class="fa-solid fa-trash"></i>
-                            </button>
-                        </div>
-                    </div> -->
 
+        <br><br>
+
+        <div class="columns">
+            <!-- Current Items Section -->
+            <section>
+                <h4>Items</h4>
+                <div class="projectContainer">
                 </div>
             </section>
 
-            <!-- Completed TODOs Section -->
+            <!-- Completed Section -->
             <section>
-                <h4>Completed TODO's</h4>
+                <h4>Completed Items</h4>
                 <div class="completedContainer"></div>
             </section>
         </div>
@@ -102,5 +61,7 @@
 
     <script type="module" src="index.js"></script>
 </body>
+
 <script src="index.js"></script>
+
 </html>
