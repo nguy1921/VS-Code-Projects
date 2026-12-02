@@ -32,6 +32,19 @@ const loginError  = document.getElementById('loginError');
 const userEmail   = document.getElementById('userEmail');
 const logoutBtn   = document.getElementById('logoutBtn');
 
+// --- Global exposure for inline handlers ---
+window.addItem = addItem;
+window.editItem = editItem;
+window.deleteItem = deleteItem;
+window.completeItem = completeItem;
+window.moveUp = moveUp;
+window.moveDown = moveDown;
+window.deleteCompleted = deleteCompleted;
+window.readdCompleted = readdCompleted;
+window.toggleFolder = toggleFolder;
+window.renameFolder = renameFolder;
+window.deleteFolder = deleteFolder;
+
 // --- State ---
 let folders = [];        // [{ name, collapsed, items: [], completed: [] }]
 let isSyncing = false;
@@ -201,6 +214,15 @@ function readdCompleted(folderIndex, completedIndex) {
 
 // --- Render ---
 function updateUI() {
+    // Firebase drops empty arrays, so folders may come back missing
+    // `items` / `completed`. Normalize before rendering.
+    folders.forEach(folder => {
+        if (!Array.isArray(folder.items)) folder.items = [];
+        if (!Array.isArray(folder.completed)) folder.completed = [];
+        if (typeof folder.collapsed !== 'boolean') folder.collapsed = false;
+        if (typeof folder.name !== 'string') folder.name = 'Unnamed';
+    });
+    
     let html = '';
 
     if (folders.length === 0) {
@@ -320,16 +342,3 @@ addFolderBtn.addEventListener('click', addFolder);
 newFolderName.addEventListener('keydown', (e) => {
     if (e.key === 'Enter') { e.preventDefault(); addFolder(); }
 });
-
-// Global exposure for inline handlers
-window.addItem = addItem;
-window.editItem = editItem;
-window.deleteItem = deleteItem;
-window.completeItem = completeItem;
-window.moveUp = moveUp;
-window.moveDown = moveDown;
-window.deleteCompleted = deleteCompleted;
-window.readdCompleted = readdCompleted;
-window.toggleFolder = toggleFolder;
-window.renameFolder = renameFolder;
-window.deleteFolder = deleteFolder;
