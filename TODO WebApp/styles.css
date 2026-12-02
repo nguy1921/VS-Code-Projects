@@ -77,6 +77,11 @@ form textarea {
     background: rgb(179, 172, 172);
 }
 
+.project.editing {
+    border-color: #4a90d9;
+    background: #f0f7ff;
+}
+
 .iconBtn[title="Re-add to TODO's"]:hover {
     background: #d6ecff;
 }

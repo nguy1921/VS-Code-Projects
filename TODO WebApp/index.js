@@ -39,6 +39,7 @@ let completedList = [];
 let isSyncing = false;   // flag to prevent infinite loops when syncing with Firebase
 let dbRef = null;        // will hold users/<uid> ref once logged in
 let currentUser = null;  // the logged-in Firebase user
+let editingIndex = null; // index of the todo currently being edited, or null
 
 // --- Auth wiring ---
 loginForm.addEventListener('submit', async (e) => {
@@ -100,25 +101,38 @@ function saveToCloud() {
 
 // --- Todo actions ---
 function addProject() {
-    const todo = textarea.value;
+    const todo = textarea.value.trim();
 
     if (!todo) {
+        // Empty submission while editing = cancel edit
+        if (editingIndex !== null) {
+            editingIndex = null;
+            textarea.value = '';
+            updateUI();
+        }
+        return;
+    }
+
+    if (editingIndex !== null) {
+        // Save the edit in place
+        todoList[editingIndex] = todo;
+        editingIndex = null;
+        textarea.value = '';
+        updateUI();
         return;
     }
 
     console.log('Added todo: ', todo);
     todoList.push(todo);
-    textarea.value = ''; // resets to empty
+    textarea.value = '';
     updateUI();
 }
 
 function editProject(index) {
+    editingIndex = index;
     textarea.value = todoList[index];
-    todoList = todoList.filter((element, elementIndex) => {
-        if (index === elementIndex) { return false; }
-        return true;
-    });
-    updateUI();
+    textarea.focus();
+    updateUI(); // so we can visually highlight the row being edited
 }
 
 function deleteProject(index) {
@@ -156,13 +170,16 @@ function readdCompleted(index) {
     updateUI();
 }
 
-// --- Render ---
+// --- Render UI ---
 function updateUI() {
     let newInnerHTML = '';
 
+    addBtn.textContent = editingIndex !== null ? 'Save' : 'Add';
+
     todoList.forEach((todoElement, todoIndex) => {
+        const editingClass = todoIndex === editingIndex ? ' editing' : '';
         newInnerHTML += `
-        <div class ="project">
+        <div class="project${editingClass}">
             <p>${todoElement}</p>
             <div class="btnContainer">
                 <button class="iconBtn" onclick="editProject(${todoIndex})">
@@ -176,8 +193,8 @@ function updateUI() {
                 </button>
             </div>
         </div>
-        `;
-    });
+    `;
+});
 
     projectContainer.innerHTML = newInnerHTML;
 
@@ -207,9 +224,10 @@ function updateUI() {
     }
 }
 
+
 addBtn.addEventListener('click', addProject);
 
-// Expose functions used by inline onclick handlers
+// Globally expose functions used by inline onclick handlers
 window.editProject = editProject;
 window.deleteProject = deleteProject;
 window.completeProject = completeProject;
