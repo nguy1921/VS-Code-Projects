@@ -136,10 +136,9 @@ function editProject(index) {
 }
 
 function deleteProject(index) {
-    todoList = todoList.filter((element, elementIndex) => {
-        if (index === elementIndex) { return false; }
-        return true;
-    });
+    todoList = todoList.filter((element, elementIndex) => index !== elementIndex);
+    editingIndex = null;
+    textarea.value = '';
     updateUI();
 }
 
@@ -147,10 +146,9 @@ function deleteProject(index) {
 function completeProject(index) {
     const completedTodo = todoList[index];
     completedList.push(completedTodo);
-    todoList = todoList.filter((element, elementIndex) => {
-        if (index === elementIndex) { return false; }
-        return true;
-    });
+    todoList = todoList.filter((element, elementIndex) => index !== elementIndex);
+    editingIndex = null;
+    textarea.value = '';
     updateUI();
 }
 
