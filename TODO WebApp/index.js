@@ -208,3 +208,10 @@ function updateUI() {
 }
 
 addBtn.addEventListener('click', addProject);
+
+// Expose functions used by inline onclick handlers
+window.editProject = editProject;
+window.deleteProject = deleteProject;
+window.completeProject = completeProject;
+window.deleteCompleted = deleteCompleted;
+window.readdCompleted = readdCompleted;
